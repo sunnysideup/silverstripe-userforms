@@ -24,9 +24,7 @@ class UserFormsCheckboxSetField extends CheckboxSetField
      */
     public function getValidationAttributesHTML()
     {
-        $attrs = array_filter(array_keys($this->getAttributes() ?? []), function ($attr) {
-            return !in_array($attr, ['data-rule-required', 'data-msg-required']);
-        });
+        $attrs = array_filter(array_keys($this->getAttributes() ?? []), fn($attr) => !in_array($attr, ['data-rule-required', 'data-msg-required']));
         return $this->getAttributesHTML(...$attrs);
     }
 
@@ -51,13 +49,18 @@ class UserFormsCheckboxSetField extends CheckboxSetField
      * @param Validator $validator
      *
      * @return bool
+     * @deprecated FormField::validate() will take zero arguments and return a ValidationResult object instead of a boolean in CMS 6.0.0.
+     * See: https://docs.silverstripe.org/en/5/changelogs/5.4.0/#deprecated-api
      */
     public function validate($validator)
     {
         // get the previous values (could contain comma-delimited list)
-
-        $previous = $value = $this->Value();
-
+        /**
+         * @deprecated FormField::Value() has been deprecated. It will be replaced by getFormattedValue() and getValue().
+         * See: https://docs.silverstripe.org/en/5/changelogs/5.4.0/#deprecated-api
+         */
+        $previous = $this->Value();
+        $value = $previous;
         if (is_string($value) && strstr($value ?? '', ",")) {
             $value = explode(",", $value ?? '');
         }

@@ -2,7 +2,7 @@
 
 namespace SilverStripe\UserForms\Extension;
 
-use SilverStripe\Admin\AdminRootController;
+use SilverStripe\Core\Extension;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\GridField\GridFieldPaginator;
 use SilverStripe\Forms\Tab;
@@ -13,8 +13,6 @@ use SilverStripe\Forms\GridField\GridFieldEditButton;
 use SilverStripe\Forms\GridField\GridFieldDeleteAction;
 use SilverStripe\Forms\GridField\GridFieldDetailForm;
 use SilverStripe\Forms\GridField\GridFieldToolbarHeader;
-use SilverStripe\ORM\DataExtension;
-use SilverStripe\ORM\DataList;
 use SilverStripe\ORM\DataObject;
 use SilverStripe\ORM\HasManyList;
 use SilverStripe\UserForms\Form\GridFieldAddClassesButton;
@@ -32,14 +30,14 @@ use Symbiote\GridFieldExtensions\GridFieldOrderableRows;
 /**
  * @method HasManyList<EditableFormField> Fields()
  */
-class UserFormFieldEditorExtension extends DataExtension
+class UserFormFieldEditorExtension extends Extension
 {
     /**
      * @var array
      */
-    private static $has_many = array(
+    private static $has_many = [
         'Fields' => EditableFormField::class
-    );
+    ];
 
     private static $owns = [
         // Note we explicitly cannot use $cascade_duplicates to duplicate this relation.
@@ -60,7 +58,7 @@ class UserFormFieldEditorExtension extends DataExtension
     {
         $fieldEditor = $this->getFieldEditorGrid();
 
-        $fields->insertAfter('Main', Tab::create('FormFields', _t(__CLASS__.'.FORMFIELDS', 'Form Fields')));
+        $fields->insertAfter('Main', Tab::create('FormFields', _t(self::class.'.FORMFIELDS', 'Form Fields')));
         $fields->addFieldToTab('Root.FormFields', $fieldEditor);
 
         return $fields;
@@ -77,7 +75,7 @@ class UserFormFieldEditorExtension extends DataExtension
         Requirements::javascript('silverstripe/admin:client/dist/js/bundle.js');
         Requirements::javascript('silverstripe/userforms:client/dist/js/userforms-cms.js');
 
-        $fields = $this->owner->Fields();
+        $fields = $this->getOwner()->Fields();
 
         $this->createInitialFormStep(true);
 
@@ -105,13 +103,13 @@ class UserFormFieldEditorExtension extends DataExtension
                 $editableColumns,
                 GridFieldButtonRow::create(),
                 (new GridFieldAddClassesButton(EditableTextField::class))
-                    ->setButtonName(_t(__CLASS__.'.ADD_FIELD', 'Add Field'))
+                    ->setButtonName(_t(self::class.'.ADD_FIELD', 'Add Field'))
                     ->setButtonClass('btn-primary'),
                 (new GridFieldAddClassesButton(EditableFormStep::class))
-                    ->setButtonName(_t(__CLASS__.'.ADD_PAGE_BREAK', 'Add Page Break'))
+                    ->setButtonName(_t(self::class.'.ADD_PAGE_BREAK', 'Add Page Break'))
                     ->setButtonClass('btn-secondary'),
                 (new GridFieldAddClassesButton([EditableFieldGroup::class, EditableFieldGroupEnd::class]))
-                    ->setButtonName(_t(__CLASS__.'.ADD_FIELD_GROUP', 'Add Field Group'))
+                    ->setButtonName(_t(self::class.'.ADD_FIELD_GROUP', 'Add Field Group'))
                     ->setButtonClass('btn-secondary'),
                 $editButton = GridFieldEditButton::create(),
                 GridFieldDeleteAction::create(),
@@ -145,12 +143,12 @@ class UserFormFieldEditorExtension extends DataExtension
     public function createInitialFormStep($force = false)
     {
         // Only invoke once saved
-        if (!$this->owner->exists()) {
+        if (!$this->getOwner()->exists()) {
             return;
         }
 
         // Check if first field is a step
-        $fields = $this->owner->Fields();
+        $fields = $this->getOwner()->Fields();
         $firstField = $fields->first();
         if ($firstField instanceof EditableFormStep) {
             return;
@@ -174,6 +172,7 @@ class UserFormFieldEditorExtension extends DataExtension
         $step->Title = _t('SilverStripe\\UserForms\\Model\\EditableFormField\\EditableFormStep.TITLE_FIRST', 'First Page');
         $step->Sort = 1;
         $step->write();
+
         $fields->add($step);
     }
 
@@ -192,7 +191,7 @@ class UserFormFieldEditorExtension extends DataExtension
     {
         // store IDs of fields we've published
         $seenIDs = [];
-        foreach ($this->owner->Fields() as $field) {
+        foreach ($this->getOwner()->Fields() as $field) {
             // store any IDs of fields we publish so we don't unpublish them
             $seenIDs[] = $field->ID;
             $field->publishRecursive();
@@ -202,11 +201,11 @@ class UserFormFieldEditorExtension extends DataExtension
         // fetch any orphaned live records
         $live = Versioned::get_by_stage(EditableFormField::class, Versioned::LIVE)
             ->filter([
-                'ParentID' => $this->owner->ID,
-                'ParentClass' => get_class($this->owner),
+                'ParentID' => $this->getOwner()->ID,
+                'ParentClass' => $this->getOwner()::class,
             ]);
 
-        if (!empty($seenIDs)) {
+        if ($seenIDs !== []) {
             $live = $live->exclude([
                 'ID' => $seenIDs,
             ]);
@@ -224,7 +223,7 @@ class UserFormFieldEditorExtension extends DataExtension
      */
     public function onAfterUnpublish()
     {
-        foreach ($this->owner->Fields() as $field) {
+        foreach ($this->getOwner()->Fields() as $field) {
             $field->deleteFromStage(Versioned::LIVE);
         }
     }
@@ -272,11 +271,12 @@ class UserFormFieldEditorExtension extends DataExtension
      */
     public function isModifiedOnDraft()
     {
-        foreach ($this->owner->Fields() as $field) {
+        foreach ($this->getOwner()->Fields() as $field) {
             if ($field->isModifiedOnDraft()) {
                 return true;
             }
         }
+        return null;
     }
 
     /**
@@ -284,7 +284,7 @@ class UserFormFieldEditorExtension extends DataExtension
      */
     public function onAfterRevertToLive()
     {
-        foreach ($this->owner->Fields() as $field) {
+        foreach ($this->getOwner()->Fields() as $field) {
             $field->copyVersionToStage(Versioned::LIVE, Versioned::DRAFT);
             $field->writeWithoutVersion();
         }

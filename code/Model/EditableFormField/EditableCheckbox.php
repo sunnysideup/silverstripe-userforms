@@ -46,8 +46,8 @@ class EditableCheckbox extends EditableFormField
     public function getFormField()
     {
         $field = CheckboxField::create($this->Name, $this->Title ?: false, $this->CheckedDefault)
-            ->setFieldHolderTemplate(__CLASS__ . '_holder')
-            ->setTemplate(__CLASS__);
+            ->setFieldHolderTemplate(self::class . '_holder')
+            ->setTemplate(self::class);
 
         $this->doUpdateFormField($field);
 
@@ -56,7 +56,7 @@ class EditableCheckbox extends EditableFormField
 
     public function getValueFromData($data)
     {
-        $value = (isset($data[$this->Name])) ? $data[$this->Name] : false;
+        $value = $data[$this->Name] ?? false;
 
         return ($value)
             ? _t('SilverStripe\\UserForms\\Model\\EditableFormField.YES', 'Yes')

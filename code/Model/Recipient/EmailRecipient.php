@@ -2,6 +2,8 @@
 
 namespace SilverStripe\UserForms\Model\Recipient;
 
+use SilverStripe\Model\List\ArrayList;
+use SilverStripe\Core\Validation\ValidationResult;
 use SilverStripe\Assets\FileFinder;
 use SilverStripe\CMS\Controllers\CMSMain;
 use SilverStripe\CMS\Controllers\CMSPageEditController;
@@ -25,13 +27,11 @@ use SilverStripe\Forms\LiteralField;
 use SilverStripe\Forms\TabSet;
 use SilverStripe\Forms\TextareaField;
 use SilverStripe\Forms\TextField;
-use SilverStripe\ORM\ArrayList;
 use SilverStripe\ORM\DataList;
 use SilverStripe\ORM\DataObject;
 use SilverStripe\ORM\DB;
 use SilverStripe\ORM\FieldType\DBField;
 use SilverStripe\ORM\HasManyList;
-use SilverStripe\ORM\ValidationResult;
 use SilverStripe\Security\Member;
 use SilverStripe\UserForms\Model\EditableFormField;
 use SilverStripe\UserForms\Model\EditableFormField\EditableEmailField;
@@ -141,7 +141,7 @@ class EmailRecipient extends DataObject
         DB::query("UPDATE \"UserDefinedForm_EmailRecipient\" SET \"FormClass\" = 'Page' WHERE \"FormClass\" IS NULL");
     }
 
-    public function onBeforeWrite()
+    protected function onBeforeWrite()
     {
         parent::onBeforeWrite();
 
@@ -215,25 +215,21 @@ class EmailRecipient extends DataObject
 
         $config = GridFieldConfig::create()
             ->addComponents(
-                new GridFieldButtonRow('before'),
-                new GridFieldToolbarHeader(),
-                new GridFieldAddNewInlineButton(),
-                new GridFieldDeleteAction(),
-                $columns = new GridFieldEditableColumns()
+                GridFieldButtonRow::create('before'),
+                GridFieldToolbarHeader::create(),
+                GridFieldAddNewInlineButton::create(),
+                GridFieldDeleteAction::create(),
+                $columns = GridFieldEditableColumns::create()
             );
 
-        $columns->setDisplayFields(array(
-            'ConditionFieldID' => function ($record, $column, $grid) use ($formFields) {
-                return DropdownField::create($column, false, $formFields->map('ID', 'Title'));
-            },
+        $columns->setDisplayFields([
+            'ConditionFieldID' => fn($record, $column, $grid) => DropdownField::create($column, false, $formFields->map('ID', 'Title')),
             'ConditionOption' => function ($record, $column, $grid) {
                 $options = EmailRecipientCondition::config()->condition_options;
                 return DropdownField::create($column, false, $options);
             },
-            'ConditionValue' => function ($record, $column, $grid) {
-                return TextField::create($column);
-            }
-        ));
+            'ConditionValue' => fn($record, $column, $grid) => TextField::create($column)
+        ]);
 
         return $config;
     }
@@ -260,7 +256,7 @@ class EmailRecipient extends DataObject
             $this->getEmailReplyToCMSFields(),
         ]);
 
-        $fields->fieldByName('Root.EmailDetails')->setTitle(_t(__CLASS__ . '.EMAILDETAILSTAB', 'Email Details'));
+        $fields->fieldByName('Root.EmailDetails')->setTitle(_t(self::class . '.EMAILDETAILSTAB', 'Email Details'));
 
         // Only show the preview link if the recipient has been saved.
         if (!empty($this->EmailTemplate)) {
@@ -344,7 +340,7 @@ class EmailRecipient extends DataObject
             );
         }
 
-        $fields->fieldByName('Root.EmailContent')->setTitle(_t(__CLASS__ . '.EMAILCONTENTTAB', 'Email Content'));
+        $fields->fieldByName('Root.EmailContent')->setTitle(_t(self::class . '.EMAILCONTENTTAB', 'Email Content'));
 
         // Custom rules for sending this field
         $grid = GridField::create(
@@ -377,7 +373,7 @@ class EmailRecipient extends DataObject
             $grid
         ]);
 
-        $fields->fieldByName('Root.CustomRules')->setTitle(_t(__CLASS__ . '.CUSTOMRULESTAB', 'Custom Rules'));
+        $fields->fieldByName('Root.CustomRules')->setTitle(_t(self::class . '.CUSTOMRULESTAB', 'Custom Rules'));
 
         $this->extend('updateCMSFields', $fields);
         return $fields;
@@ -490,7 +486,7 @@ class EmailRecipient extends DataObject
      */
     public function emailTemplateExists($template = '')
     {
-        $t = ($template ? $template : $this->EmailTemplate);
+        $t = ($template ?: $this->EmailTemplate);
 
         return array_key_exists($t, (array) $this->getEmailTemplateDropdownValues());
     }
@@ -581,7 +577,7 @@ class EmailRecipient extends DataObject
                     if ($trimAddress && !Email::is_valid_address($trimAddress)) {
                         /** @phpstan-ignore translation.key (can't simplify the key without lots of duplicated code) */
                         $error = _t(
-                            __CLASS__.".$translation",
+                            self::class.".$translation",
                             "Invalid email address $trimAddress"
                         );
                         $result->addError($error . " ($trimAddress)");
@@ -592,12 +588,12 @@ class EmailRecipient extends DataObject
 
         // if there is no from address and no fallback, you'll have errors if this isn't defined
         if (!$this->EmailFrom && empty(Email::getSendAllEmailsFrom()) && empty(Email::config()->get('admin_email'))) {
-            $result->addError(_t(__CLASS__.".EMAILFROMREQUIRED", '"Email From" address is required'));
+            $result->addError(_t(self::class.".EMAILFROMREQUIRED", '"Email From" address is required'));
         }
 
         // Sending will also fail if there's no recipient defined
         if (!$this->EmailAddress && !$this->SendEmailToFieldID) {
-            $result->addError(_t(__CLASS__.".EMAILTOREQUIRED", '"Send email to" address or field is required'));
+            $result->addError(_t(self::class.".EMAILTOREQUIRED", '"Send email to" address or field is required'));
         }
 
         return $result;
@@ -627,9 +623,8 @@ class EmailRecipient extends DataObject
                 )->setEmptyString('')
             )
                 ->setTitle(_t('SilverStripe\\UserForms\\Model\\UserDefinedForm.EMAILSUBJECT', 'Email subject'));
-        } else {
-            return $subjectTextField;
         }
+        return $subjectTextField;
     }
 
     /**
@@ -660,9 +655,8 @@ class EmailRecipient extends DataObject
                     'SilverStripe\\UserForms\\Model\\UserDefinedForm.SENDEMAILTO_DESCRIPTION',
                     'You may enter multiple email addresses as a comma separated list.'
                 ));
-        } else {
-            return $emailToTextField;
         }
+        return $emailToTextField;
     }
 
     /**
@@ -711,11 +705,10 @@ class EmailRecipient extends DataObject
                 ))
                 ->setDescription(_t(
                     'SilverStripe\\UserForms\\Model\\UserDefinedForm.REPLYADDRESS_DESCRIPTION',
-                    'The email address which the recipient is able to \'reply\' to.'
+                    "The email address which the recipient is able to 'reply' to."
                 ));
-        } else {
-            return $replyToTextField;
         }
+        return $replyToTextField;
     }
 
     /**
@@ -726,7 +719,7 @@ class EmailRecipient extends DataObject
         if (!$form = $this->getFormParent()) {
             return null;
         }
-        return EditableMultipleOptionField::get()->filter('ParentID', $form->ID);
+        return EditableMultipleOptionField::get()->filter(['ParentID' => $form->ID]);
     }
 
     /**
@@ -739,9 +732,7 @@ class EmailRecipient extends DataObject
         }
         // For the subject, only one-line entry boxes make sense
         $validSubjectFields = ArrayList::create(
-            EditableTextField::get()
-                ->filter('ParentID', $form->ID)
-                ->exclude('Rows:GreaterThan', 1)
+            EditableTextField::get()->filter(['ParentID' => $form->ID])->exclude(['Rows:GreaterThan' => 1])
                 ->toArray()
         );
         $validSubjectFields->merge($this->getMultiOptionFields());
@@ -758,7 +749,7 @@ class EmailRecipient extends DataObject
         }
 
         // if they have email fields then we could send from it
-        return EditableEmailField::get()->filter('ParentID', $form->ID);
+        return EditableEmailField::get()->filter(['ParentID' => $form->ID]);
     }
 
     /**
@@ -776,10 +767,9 @@ class EmailRecipient extends DataObject
             $validEmailToFields = ArrayList::create($this->getValidEmailFromFields()->toArray());
             $validEmailToFields->merge($this->getMultiOptionFields());
             return $validEmailToFields;
-        } else {
-            // To address cannot be unbound, so restrict to pre-defined lists
-            return $this->getMultiOptionFields();
         }
+        // To address cannot be unbound, so restrict to pre-defined lists
+        return $this->getMultiOptionFields();
     }
 
     protected function getUnsavedFormLiteralField()

@@ -57,10 +57,10 @@ class EditableNumericField extends EditableFormField
     {
         $fields = parent::getFieldValidationOptions();
         $fields->push(FieldGroup::create(
-            _t(__CLASS__.'.RANGE', 'Allowed numeric range'),
+            _t(self::class.'.RANGE', 'Allowed numeric range'),
             [
                 NumericField::create('MinValue', false),
-                LiteralField::create('RangeValue', _t(__CLASS__.'.RANGE_TO', 'to')),
+                LiteralField::create('RangeValue', _t(self::class.'.RANGE_TO', 'to')),
                 NumericField::create('MaxValue', false)
             ]
         ));
@@ -90,7 +90,7 @@ class EditableNumericField extends EditableFormField
         $result = parent::validate();
         if ($this->MinValue > $this->MaxValue) {
             $result->addError(
-                _t(__CLASS__ . '.ORDER_WARNING', 'Minimum length should be less than the maximum length.')
+                _t(self::class . '.ORDER_WARNING', 'Minimum length should be less than the maximum length.')
             );
         }
         return $result;

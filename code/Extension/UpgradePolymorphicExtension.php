@@ -2,13 +2,13 @@
 
 namespace SilverStripe\UserForms\Extension;
 
+use SilverStripe\Core\Extension;
+use SilverStripe\Core\Validation\ValidationException;
 use SilverStripe\Control\Director;
 use SilverStripe\Core\Injector\Injector;
 use SilverStripe\Dev\Deprecation;
-use SilverStripe\ORM\DataExtension;
 use SilverStripe\ORM\DataList;
 use SilverStripe\ORM\DataObject;
-use SilverStripe\ORM\ValidationException;
 use SilverStripe\UserForms\Model\EditableFormField;
 use SilverStripe\UserForms\Model\Recipient\EmailRecipient;
 use SilverStripe\UserForms\Model\Submission\SubmittedForm;
@@ -25,7 +25,7 @@ use SilverStripe\UserForms\UserForm;
  *
  * @extends DataExtension<UserDefinedForm>
  */
-class UpgradePolymorphicExtension extends DataExtension
+class UpgradePolymorphicExtension extends Extension
 {
     /**
      * A list of userforms classes that have had polymorphic relationships added in SilverStripe 4, and the fields
@@ -85,7 +85,7 @@ class UpgradePolymorphicExtension extends DataExtension
                     try {
                         $entry->write();
                         $updated++;
-                    } catch (ValidationException $ex) {
+                    } catch (ValidationException) {
                         // no-op, allow the rest of dev/build to continue. There may be an error indicating that the
                         // object's class doesn't exist, which can be fixed by {@link DatabaseAdmin::doBuild} and this
                         // logic will work the next time dev/build is run.

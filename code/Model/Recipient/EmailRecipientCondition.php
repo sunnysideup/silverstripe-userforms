@@ -65,7 +65,7 @@ class EmailRecipientCondition extends DataObject
     public function matches($data)
     {
         $fieldName = $this->ConditionField()->Name;
-        $fieldValue = isset($data[$fieldName]) ? $data[$fieldName] : null;
+        $fieldValue = $data[$fieldName] ?? null;
         $conditionValue = $this->ConditionValue;
         $result = null;
         switch ($this->ConditionOption) {
@@ -93,7 +93,7 @@ class EmailRecipientCondition extends DataObject
                     ? in_array($conditionValue, $fieldValue)
                     : $fieldValue == $conditionValue;
 
-                if ($this->ConditionOption == 'NotEquals') {
+                if ($this->ConditionOption === 'NotEquals') {
                     $result = !($result);
                 }
                 break;

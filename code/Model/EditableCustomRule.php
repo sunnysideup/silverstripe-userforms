@@ -2,7 +2,6 @@
 
 namespace SilverStripe\UserForms\Model;
 
-use InvalidArgumentException;
 use LogicException;
 use SilverStripe\CMS\Controllers\CMSMain;
 use SilverStripe\Control\Controller;
@@ -29,7 +28,7 @@ class EditableCustomRule extends DataObject
         'IsBlank' => 'Is blank',
         'IsNotBlank' => 'Is not blank',
         'HasValue' => 'Equals',
-        'ValueNot' => 'Doesn\'t equal',
+        'ValueNot' => "Doesn't equal",
         'ValueLessThan' => 'Less than',
         'ValueLessThanEqual' => 'Less than or equal',
         'ValueGreaterThan' => 'Greater than',
@@ -254,35 +253,17 @@ class EditableCustomRule extends DataObject
         $targetFieldValue = $this->FieldValue;
         $actualFieldValue = $data[$controllingField->Name];
 
-        switch ($this->ConditionOption) {
-            case 'IsNotBlank':
-                $valid = ($actualFieldValue !== '');
-                break;
-            case 'IsBlank':
-                $valid = ($actualFieldValue === '');
-                break;
-            case 'HasValue':
-                $valid = ($actualFieldValue === $targetFieldValue);
-                break;
-            case 'ValueNot':
-                $valid = ($actualFieldValue !== $targetFieldValue);
-                break;
-            case 'ValueLessThan':
-                $valid = ($actualFieldValue < $targetFieldValue);
-                break;
-            case 'ValueLessThanEqual':
-                $valid = ($actualFieldValue <= $targetFieldValue);
-                break;
-            case 'ValueGreaterThan':
-                $valid = ($actualFieldValue > $targetFieldValue);
-                break;
-            case 'ValueGreaterThanEqual':
-                $valid = ($actualFieldValue >= $targetFieldValue);
-                break;
-            default:
-                throw new LogicException("Unhandled rule {$this->ConditionOption}");
-                break;
-        }
+        $valid = match ($this->ConditionOption) {
+            'IsNotBlank' => $actualFieldValue !== '',
+            'IsBlank' => $actualFieldValue === '',
+            'HasValue' => $actualFieldValue === $targetFieldValue,
+            'ValueNot' => $actualFieldValue !== $targetFieldValue,
+            'ValueLessThan' => $actualFieldValue < $targetFieldValue,
+            'ValueLessThanEqual' => $actualFieldValue <= $targetFieldValue,
+            'ValueGreaterThan' => $actualFieldValue > $targetFieldValue,
+            'ValueGreaterThanEqual' => $actualFieldValue >= $targetFieldValue,
+            default => throw new LogicException("Unhandled rule {$this->ConditionOption}"),
+        };
 
         return $valid;
     }

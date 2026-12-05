@@ -2,12 +2,10 @@
 
 namespace SilverStripe\UserForms\Form;
 
+use SilverStripe\Forms\Validation\RequiredFieldsValidator;
 use InvalidArgumentException;
-use SilverStripe\Dev\Debug;
 use SilverStripe\Forms\FileField;
 use SilverStripe\Forms\FormField;
-use SilverStripe\Forms\RequiredFields;
-use SilverStripe\ORM\ArrayLib;
 use SilverStripe\UserForms\Model\EditableFormField;
 use SilverStripe\Dev\Deprecation;
 
@@ -23,7 +21,7 @@ use SilverStripe\Dev\Deprecation;
  *
  * @deprecated 5.4.0 Will be renamed to SilverStripe\UserForms\Form\UserFormsRequiredFieldsValidator
  */
-class UserFormsRequiredFields extends RequiredFields
+class UserFormsRequiredFields extends RequiredFieldsValidator
 {
     public function __construct()
     {
@@ -45,7 +43,11 @@ class UserFormsRequiredFields extends RequiredFields
         $fields = $this->form->Fields();
 
         foreach ($fields as $field) {
-            $valid = ($field->validate($this) && $valid);
+            /**
+             * @deprecated FormField::validate() will take zero arguments and return a ValidationResult object instead of a boolean in CMS 6.0.0.
+             * See: https://docs.silverstripe.org/en/5/changelogs/5.4.0/#deprecated-api
+             */
+            $valid = ($field->validate()->isValid() && $valid);
         }
 
         if (empty($this->required)) {
@@ -116,17 +118,17 @@ class UserFormsRequiredFields extends RequiredFields
         $error = false;
         $fieldName = $field->getName();
         // submitted data for file upload fields come back as an array
-        $value = isset($data[$fieldName]) ? $data[$fieldName] : null;
+        $value = $data[$fieldName] ?? null;
 
         if (is_array($value)) {
             if ($field instanceof FileField && isset($value['error']) && $value['error']) {
                 $error = true;
             } else {
-                $error = (count($value ?? [])) ? false : true;
+                $error = !count($value ?? []);
             }
         } else {
             // assume a string or integer
-            $error = (strlen($value ?? '')) ? false : true;
+            $error = !strlen($value ?? '');
         }
 
         return $error;
@@ -145,7 +147,7 @@ class UserFormsRequiredFields extends RequiredFields
             '{name} is required',
             [
                 'name' => strip_tags(
-                    '"' . ($formField->Title() ? $formField->Title() : $fieldName) . '"'
+                    '"' . ($formField->Title() ?: $fieldName) . '"'
                 )
             ]
         );

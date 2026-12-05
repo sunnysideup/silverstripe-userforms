@@ -2,6 +2,7 @@
 
 namespace SilverStripe\UserForms\Model\EditableFormField;
 
+use SilverStripe\Core\Validation\ValidationResult;
 use SilverStripe\Assets\File;
 use SilverStripe\Assets\Folder;
 use SilverStripe\Assets\Upload_Validator;
@@ -13,11 +14,8 @@ use SilverStripe\Forms\FileField;
 use SilverStripe\Forms\LiteralField;
 use SilverStripe\Forms\NumericField;
 use SilverStripe\Forms\TreeDropdownField;
-use SilverStripe\ORM\ValidationResult;
-use SilverStripe\Security\Member;
 use SilverStripe\Security\InheritedPermissions;
 use SilverStripe\UserForms\Control\UserDefinedFormAdmin;
-use SilverStripe\UserForms\Control\UserDefinedFormController;
 use SilverStripe\UserForms\Model\EditableFormField;
 use SilverStripe\UserForms\Model\Submission\SubmittedFileField;
 
@@ -64,7 +62,7 @@ class EditableFileField extends EditableFormField
      */
     public static function getFolderPermissionString(Folder $folder = null)
     {
-        $folderPermissions = static::getFolderPermissionTuple($folder);
+        $folderPermissions = self::getFolderPermissionTuple($folder);
 
         $icon = 'font-icon-user-lock';
         if ($folderPermissions['CanViewType'] == InheritedPermissions::ANYONE) {
@@ -87,13 +85,13 @@ class EditableFileField extends EditableFormField
     private static function getFolderPermissionTuple(Folder $folder = null)
     {
         $viewersOptionsField = [
-            InheritedPermissions::INHERIT => _t(__CLASS__.'.INHERIT', 'Visibility for this folder is inherited from the parent folder'),
-            InheritedPermissions::ANYONE => _t(__CLASS__.'.ANYONE', 'Unrestricted access, uploads will be visible to anyone'),
-            InheritedPermissions::LOGGED_IN_USERS => _t(__CLASS__.'.LOGGED_IN', 'Restricted access, uploads will be visible to logged-in users'),
-            InheritedPermissions::ONLY_THESE_USERS => _t(__CLASS__.'.ONLY_GROUPS', 'Restricted access, uploads will be visible to the following groups:')
+            InheritedPermissions::INHERIT => _t(self::class.'.INHERIT', 'Visibility for this folder is inherited from the parent folder'),
+            InheritedPermissions::ANYONE => _t(self::class.'.ANYONE', 'Unrestricted access, uploads will be visible to anyone'),
+            InheritedPermissions::LOGGED_IN_USERS => _t(self::class.'.LOGGED_IN', 'Restricted access, uploads will be visible to logged-in users'),
+            InheritedPermissions::ONLY_THESE_USERS => _t(self::class.'.ONLY_GROUPS', 'Restricted access, uploads will be visible to the following groups:')
         ];
 
-        if (!$folder) {
+        if (!$folder instanceof Folder) {
             return [
                 'CanViewType' => InheritedPermissions::ANYONE,
                 'CanViewTypeString' => $viewersOptionsField[InheritedPermissions::ANYONE],
@@ -101,7 +99,7 @@ class EditableFileField extends EditableFormField
             ];
         }
 
-        $folder = static::getNonInheritedViewType($folder);
+        $folder = self::getNonInheritedViewType($folder);
 
         // ViewerGroups may still exist when permissions have been loosened
         $viewerGroups = [];
@@ -128,11 +126,10 @@ class EditableFileField extends EditableFormField
         }
         $parent = $file->Parent();
         if ($parent->exists()) {
-            return static::getNonInheritedViewType($parent);
-        } else {
-            // anyone can view top level files
-            $file->CanViewType = InheritedPermissions::ANYONE;
+            return self::getNonInheritedViewType($parent);
         }
+        // anyone can view top level files
+        $file->CanViewType = InheritedPermissions::ANYONE;
         return $file;
     }
 
@@ -144,10 +141,11 @@ class EditableFileField extends EditableFormField
         $this->beforeUpdateCMSFields(function (FieldList $fields) {
             $treeView = TreeDropdownField::create(
                 'FolderID',
-                _t(__CLASS__.'.SELECTUPLOADFOLDER', 'Select upload folder'),
+                _t(self::class.'.SELECTUPLOADFOLDER', 'Select upload folder'),
                 Folder::class
             );
             $treeView->setDescription(static::getFolderPermissionString($this->Folder()));
+
             $fields->addFieldToTab(
                 'Root.Main',
                 $treeView
@@ -211,11 +209,11 @@ class EditableFileField extends EditableFormField
     {
         $field = FileField::create($this->Name, $this->Title ?: false)
             ->setFieldHolderTemplate(EditableFormField::class . '_holder')
-            ->setTemplate(__CLASS__)
+            ->setTemplate(self::class)
             ->setValidator(Injector::inst()->get(Upload_Validator::class . '.userforms', false));
 
         $field->setFieldHolderTemplate(EditableFormField::class . '_holder')
-            ->setTemplate(__CLASS__);
+            ->setTemplate(self::class);
 
         $field->getValidator()->setAllowedExtensions(
             array_diff(

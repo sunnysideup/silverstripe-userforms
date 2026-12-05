@@ -100,6 +100,7 @@ class EditableOption extends DataObject
     {
         return $this->Parent()->canEdit($member);
     }
+
     /**
      * @param Member $member
      * @return boolean
@@ -145,6 +146,7 @@ class EditableOption extends DataObject
     {
         return $this->canEdit($member);
     }
+
     /**
      * @param Member $member
      * @return bool

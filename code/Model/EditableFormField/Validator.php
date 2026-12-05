@@ -2,10 +2,10 @@
 
 namespace SilverStripe\UserForms\Model\EditableFormField;
 
-use SilverStripe\Forms\RequiredFields;
+use SilverStripe\Forms\Validation\RequiredFieldsValidator;
 use SilverStripe\UserForms\Model\EditableFormField;
 
-class Validator extends RequiredFields
+class Validator extends RequiredFieldsValidator
 {
     /**
      *
@@ -35,10 +35,6 @@ class Validator extends RequiredFields
 
     public function php($data)
     {
-        if (!parent::php($data)) {
-            return false;
-        }
-
-        return true;
+        return parent::php($data);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace SilverStripe\UserForms\Model\EditableFormField;
 
+use SilverStripe\Core\Validation\ValidationResult;
 use SilverStripe\Core\ClassInfo;
 use SilverStripe\Forms\DropdownField;
 use SilverStripe\Forms\FieldGroup;
@@ -11,7 +12,6 @@ use SilverStripe\Forms\LiteralField;
 use SilverStripe\Forms\NumericField;
 use SilverStripe\Forms\TextareaField;
 use SilverStripe\Forms\TextField;
-use SilverStripe\ORM\ValidationResult;
 use SilverStripe\UserForms\Model\EditableFormField;
 
 /**
@@ -86,17 +86,17 @@ class EditableTextField extends EditableFormField
                 [
                     NumericField::create(
                         'Rows',
-                        _t(__CLASS__.'.NUMBERROWS', 'Number of rows')
+                        _t(self::class.'.NUMBERROWS', 'Number of rows')
                     )->setDescription(_t(
-                        __CLASS__.'.NUMBERROWS_DESCRIPTION',
+                        self::class.'.NUMBERROWS_DESCRIPTION',
                         'Fields with more than one row will be generated as a textarea'
                     )),
                     DropdownField::create(
                         'Autocomplete',
-                        _t(__CLASS__.'.AUTOCOMPLETE', 'Autocomplete'),
+                        _t(self::class.'.AUTOCOMPLETE', 'Autocomplete'),
                         $this->config()->get('autocomplete_options')
                     )->setDescription(_t(
-                        __CLASS__.'.AUTOCOMPLETE_DESCRIPTION',
+                        self::class.'.AUTOCOMPLETE_DESCRIPTION',
                         'Supported browsers will attempt to populate this field automatically with the users information, use to set the value populated'
                     ))
                 ]
@@ -115,7 +115,7 @@ class EditableTextField extends EditableFormField
 
         if ($this->MinLength > $this->MaxLength) {
             $result->addError(_t(
-                __CLASS__ . '.MINMAXLENGTHCHECK',
+                self::class . '.MINMAXLENGTHCHECK',
                 'Minimum length should be less than the Maximum length.'
             ));
         }
@@ -132,18 +132,18 @@ class EditableTextField extends EditableFormField
 
         $fields->merge([
             FieldGroup::create(
-                _t(__CLASS__.'.TEXTLENGTH', 'Allowed text length'),
+                _t(self::class.'.TEXTLENGTH', 'Allowed text length'),
                 [
                     NumericField::create('MinLength', false)
-                        ->setAttribute('aria-label', _t(__CLASS__ . '.MIN_LENGTH', 'Minimum text length')),
+                        ->setAttribute('aria-label', _t(self::class . '.MIN_LENGTH', 'Minimum text length')),
                     LiteralField::create(
                         'RangeLength',
                         '<span class="userform-field__allowed-length-separator">'
-                        . _t(__CLASS__ . '.RANGE_TO', 'to')
+                        . _t(self::class . '.RANGE_TO', 'to')
                         . '</span>'
                     ),
                     NumericField::create('MaxLength', false)
-                        ->setAttribute('aria-label', _t(__CLASS__ . '.MAX_LENGTH', 'Maximum text length')),
+                        ->setAttribute('aria-label', _t(self::class . '.MAX_LENGTH', 'Maximum text length')),
                 ]
             )->addExtraClass('userform-field__allowed-length')
         ]);
@@ -159,7 +159,7 @@ class EditableTextField extends EditableFormField
         if ($this->Rows > 1) {
             $field = TextareaField::create($this->Name, $this->Title ?: false, $this->Default)
                 ->setFieldHolderTemplate(EditableFormField::class . '_holder')
-                ->setTemplate(str_replace('EditableTextField', 'EditableTextareaField', __CLASS__))
+                ->setTemplate(str_replace('EditableTextField', 'EditableTextareaField', self::class))
                 ->setRows($this->Rows);
         } else {
             $field = TextField::create($this->Name, $this->Title ?: false, $this->Default)

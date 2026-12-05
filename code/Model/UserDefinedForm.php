@@ -1,7 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace SilverStripe\UserForms\Model;
 
+use SilverStripe\ORM\HasManyList;
+use SilverStripe\UserForms\Model\Recipient\EmailRecipient;
+use SilverStripe\UserForms\Model\Submission\SubmittedForm;
 use Page;
 
 use SilverStripe\UserForms\UserForm;
@@ -9,8 +14,8 @@ use SilverStripe\UserForms\Control\UserDefinedFormController;
 
 /**
  * @package userforms
- * @method SilverStripe\ORM\HasManyList<SilverStripe\UserForms\Model\Recipient\EmailRecipient> EmailRecipients()
- * @method SilverStripe\ORM\HasManyList<SilverStripe\UserForms\Model\Submission\SubmittedForm> Submissions()
+ * @method HasManyList<EmailRecipient> EmailRecipients()
+ * @method HasManyList<SubmittedForm> Submissions()
  */
 class UserDefinedForm extends Page
 {

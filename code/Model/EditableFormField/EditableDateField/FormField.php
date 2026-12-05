@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace SilverStripe\UserForms\Model\EditableFormField\EditableDateField;
 
 use SilverStripe\Forms\DateField;

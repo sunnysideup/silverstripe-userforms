@@ -143,13 +143,11 @@ class GridFieldAddClassesButton implements GridField_HTMLProvider, GridField_Act
         // Get explicit or fallback class list
         $classes = $this->getClasses();
         if (empty($classes) && $grid) {
-            $classes = array($grid->getModelClass());
+            $classes = [$grid->getModelClass()];
         }
 
         // Filter out classes without permission
-        return array_filter($classes ?? [], function ($class) {
-            return singleton($class)->canCreate();
-        });
+        return array_filter($classes ?? [], fn($class) => singleton($class)->canCreate());
     }
 
     /**
@@ -160,7 +158,7 @@ class GridFieldAddClassesButton implements GridField_HTMLProvider, GridField_Act
     public function setClasses($classes)
     {
         if (!is_array($classes)) {
-            $classes = $classes ? array($classes) : array();
+            $classes = $classes ? [$classes] : [];
         }
         $this->modelClasses = $classes;
     }
@@ -170,7 +168,7 @@ class GridFieldAddClassesButton implements GridField_HTMLProvider, GridField_Act
         // Check create permission
         $singleton = singleton($grid->getModelClass());
         if (!$singleton->canCreate()) {
-            return array();
+            return [];
         }
 
         // Get button name
@@ -186,7 +184,7 @@ class GridFieldAddClassesButton implements GridField_HTMLProvider, GridField_Act
             $this->getAction(),
             $buttonName,
             $this->getAction(),
-            array()
+            []
         );
         $addAction->addExtraClass('font-icon-plus btn');
 
@@ -194,9 +192,9 @@ class GridFieldAddClassesButton implements GridField_HTMLProvider, GridField_Act
             $addAction->addExtraClass($this->getButtonClass());
         }
 
-        return array(
+        return [
             $this->targetFragment => $addAction->forTemplate()
-        );
+        ];
     }
 
     /**
@@ -204,9 +202,9 @@ class GridFieldAddClassesButton implements GridField_HTMLProvider, GridField_Act
      */
     public function getActions($gridField)
     {
-        return array(
+        return [
             $this->getAction()
-        );
+        ];
     }
 
     /**
@@ -221,12 +219,10 @@ class GridFieldAddClassesButton implements GridField_HTMLProvider, GridField_Act
 
     public function handleAction(GridField $gridField, $actionName, $arguments, $data)
     {
-        switch (strtolower($actionName ?? '')) {
-            case $this->getAction():
-                return $this->handleAdd($gridField);
-            default:
-                return null;
-        }
+        return match (strtolower($actionName ?? '')) {
+            $this->getAction() => $this->handleAdd($gridField),
+            default => null,
+        };
     }
 
     /**
@@ -264,7 +260,7 @@ class GridFieldAddClassesButton implements GridField_HTMLProvider, GridField_Act
         $vars = $gridField->getRequest()->requestVars();
         $data = $vars['Fields'][GridFieldEditableColumns::POST_KEY] ?? [];
         $ids = array_keys($data);
-        if (empty($ids)) {
+        if ($ids === []) {
             return;
         }
         $list = EditableFormField::get()->filter(['ID' => $ids]);

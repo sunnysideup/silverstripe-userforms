@@ -37,7 +37,7 @@ abstract class UserFormsCompositeField extends CompositeField implements UserFor
         }
 
         // Skip over fields that don't generate formfields
-        if (get_class($field) === EditableFormField::class || !$field->getFormField()) {
+        if ($field::class === EditableFormField::class || !$field->getFormField()) {
             return $this;
         }
         $formField = $field->getFormField();

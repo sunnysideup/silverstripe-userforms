@@ -15,9 +15,7 @@ class DisambiguationSegmentFieldModifier extends AbstractSegmentFieldModifier
 
             $try = $value;
 
-            $sibling = EditableFormField::get()
-                ->filter('ParentID', $parent->ID)
-                ->filter('Name', $try)
+            $sibling = EditableFormField::get()->filter(['ParentID' => $parent->ID])->filter(['Name' => $try])
                 ->where('"ID" != ' . $record->ID)
                 ->first();
 
@@ -26,9 +24,7 @@ class DisambiguationSegmentFieldModifier extends AbstractSegmentFieldModifier
             while ($sibling !== null) {
                 $try = $value . '_' . $counter++;
 
-                $sibling = EditableFormField::get()
-                    ->filter('ParentID', $parent->ID)
-                    ->filter('Name', $try)
+                $sibling = EditableFormField::get()->filter(['ParentID' => $parent->ID])->filter(['Name' => $try])
                     ->first();
             }
 

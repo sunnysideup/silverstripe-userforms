@@ -55,7 +55,7 @@ class EditableFormHeading extends EditableFormField
             $fields->addFieldsToTab('Root.Main', [
                 DropdownField::create(
                     'Level',
-                    _t(__CLASS__.'.LEVEL', 'Select Heading Level'),
+                    _t(self::class.'.LEVEL', 'Select Heading Level'),
                     $levels
                 ),
                 CheckboxField::create(

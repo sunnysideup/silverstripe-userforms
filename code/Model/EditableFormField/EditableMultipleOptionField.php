@@ -2,6 +2,8 @@
 
 namespace SilverStripe\UserForms\Model\EditableFormField;
 
+use SilverStripe\Model\List\Map;
+use SilverStripe\Model\List\SS_List;
 use SilverStripe\Forms\CheckboxField;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\GridField\GridField;
@@ -12,8 +14,6 @@ use SilverStripe\Forms\GridField\GridFieldToolbarHeader;
 use SilverStripe\Forms\Tab;
 use SilverStripe\Forms\TextField;
 use SilverStripe\ORM\HasManyList;
-use SilverStripe\ORM\Map;
-use SilverStripe\ORM\SS_List;
 use SilverStripe\UserForms\Model\EditableFormField;
 use Symbiote\GridFieldExtensions\GridFieldAddNewInlineButton;
 use Symbiote\GridFieldExtensions\GridFieldEditableColumns;
@@ -67,37 +67,31 @@ class EditableMultipleOptionField extends EditableFormField
     public function getCMSFields()
     {
         $this->beforeUpdateCMSFields(function ($fields) {
-            $editableColumns = new GridFieldEditableColumns();
+            $editableColumns = GridFieldEditableColumns::create();
             $editableColumns->setDisplayFields([
                 'Title' => [
-                    'title' => _t(__CLASS__.'.TITLE', 'Title'),
-                    'callback' => function ($record, $column, $grid) {
-                        return TextField::create($column);
-                    }
+                    'title' => _t(self::class.'.TITLE', 'Title'),
+                    'callback' => fn($record, $column, $grid) => TextField::create($column)
                 ],
                 'Value' => [
-                    'title' => _t(__CLASS__.'.VALUE', 'Value'),
-                    'callback' => function ($record, $column, $grid) {
-                        return TextField::create($column);
-                    }
+                    'title' => _t(self::class.'.VALUE', 'Value'),
+                    'callback' => fn($record, $column, $grid) => TextField::create($column)
                 ],
                 'Default' => [
-                    'title' => _t(__CLASS__.'.DEFAULT', 'Selected by default?'),
-                    'callback' => function ($record, $column, $grid) {
-                        return CheckboxField::create($column);
-                    }
+                    'title' => _t(self::class.'.DEFAULT', 'Selected by default?'),
+                    'callback' => fn($record, $column, $grid) => CheckboxField::create($column)
                 ]
             ]);
 
             $optionsConfig = GridFieldConfig::create()
                 ->addComponents(
-                    new GridFieldToolbarHeader(),
-                    new GridFieldTitleHeader(),
-                    new GridFieldOrderableRows('Sort'),
+                    GridFieldToolbarHeader::create(),
+                    GridFieldTitleHeader::create(),
+                    GridFieldOrderableRows::create('Sort'),
                     $editableColumns,
-                    new GridFieldButtonRow(),
-                    new GridFieldAddNewInlineButton(),
-                    new GridFieldDeleteAction()
+                    GridFieldButtonRow::create(),
+                    GridFieldAddNewInlineButton::create(),
+                    GridFieldDeleteAction::create()
                 );
 
             $optionsGrid = GridField::create(
@@ -107,7 +101,7 @@ class EditableMultipleOptionField extends EditableFormField
                 $optionsConfig
             );
 
-            $fields->insertAfter('Main', Tab::create('Options', _t(__CLASS__.'.OPTIONSTAB', 'Options')));
+            $fields->insertAfter('Main', Tab::create('Options', _t(self::class.'.OPTIONSTAB', 'Options')));
             $fields->addFieldToTab('Root.Options', $optionsGrid);
         });
 
@@ -149,6 +143,6 @@ class EditableMultipleOptionField extends EditableFormField
      */
     protected function getDefaultOptions()
     {
-        return $this->Options()->filter('Default', 1);
+        return $this->Options()->filter(['Default' => 1]);
     }
 }

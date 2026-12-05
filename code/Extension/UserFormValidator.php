@@ -2,13 +2,13 @@
 
 namespace SilverStripe\UserForms\Extension;
 
-use SilverStripe\Forms\RequiredFields;
+use SilverStripe\Forms\Validation\RequiredFieldsValidator;
 use SilverStripe\UserForms\Model\EditableFormField\EditableFieldGroup;
 use SilverStripe\UserForms\Model\EditableFormField\EditableFieldGroupEnd;
 use SilverStripe\UserForms\Model\EditableFormField;
 use SilverStripe\UserForms\Model\EditableFormField\EditableFormStep;
 
-class UserFormValidator extends RequiredFields
+class UserFormValidator extends RequiredFieldsValidator
 {
     public function php($data)
     {
@@ -21,16 +21,16 @@ class UserFormValidator extends RequiredFields
             return true;
         }
 
-        $fields = EditableFormField::get()->filter('ParentID', $data['ID'])->sort('"Sort" ASC');
+        $fields = EditableFormField::get()->filter(['ParentID' => $data['ID']])->sort(['"Sort"' => 'ASC']);
 
         // Current nesting
-        $stack = array();
+        $stack = [];
         $conditionalStep = false; // Is the current step conditional?
         foreach ($fields as $field) {
             if ($field instanceof EditableFormStep) {
                 // Page at top level, or after another page is ok
-                if (empty($stack) || (count($stack ?? []) === 1 && $stack[0] instanceof EditableFormStep)) {
-                    $stack = array($field);
+                if ($stack === [] || (count($stack ?? []) === 1 && $stack[0] instanceof EditableFormStep)) {
+                    $stack = [$field];
                     $conditionalStep = $field->DisplayRules()->count() > 0;
                     continue;
                 }
@@ -38,12 +38,12 @@ class UserFormValidator extends RequiredFields
                 $this->validationError(
                     'FormFields',
                     _t(
-                        __CLASS__.".UNEXPECTED_BREAK",
+                        self::class.".UNEXPECTED_BREAK",
                         "Unexpected page break '{name}' inside nested field '{group}'",
-                        array(
+                        [
                             'name' => $field->CMSTitle,
                             'group' => end($stack)->CMSTitle
-                        )
+                        ]
                     ),
                     'error'
                 );
@@ -51,15 +51,15 @@ class UserFormValidator extends RequiredFields
             }
 
             // Validate no pages
-            if (empty($stack)) {
+            if ($stack === []) {
                 $this->validationError(
                     'FormFields',
                     _t(
-                        __CLASS__.".NO_PAGE",
+                        self::class.".NO_PAGE",
                         "Field '{name}' found before any pages",
-                        array(
+                        [
                             'name' => $field->CMSTitle
-                        )
+                        ]
                     ),
                     'error'
                 );
@@ -81,11 +81,11 @@ class UserFormValidator extends RequiredFields
                     $this->validationError(
                         'FormFields',
                         _t(
-                            __CLASS__.".UNEXPECTED_GROUP_END",
+                            self::class.".UNEXPECTED_GROUP_END",
                             "'{name}' found without a matching group",
-                            array(
+                            [
                                 'name' => $field->CMSTitle
-                            )
+                            ]
                         ),
                         'error'
                     );
@@ -97,12 +97,12 @@ class UserFormValidator extends RequiredFields
                     $this->validationError(
                         'FormFields',
                         _t(
-                            __CLASS__.".WRONG_GROUP_END",
+                            self::class.".WRONG_GROUP_END",
                             "'{name}' found closes the wrong group '{group}'",
-                            array(
+                            [
                                 'name' => $field->CMSTitle,
                                 'group' => $top->CMSTitle
-                            )
+                            ]
                         ),
                         'error'
                     );
@@ -118,11 +118,11 @@ class UserFormValidator extends RequiredFields
                 $this->validationError(
                     'FormFields',
                     _t(
-                        __CLASS__.".CONDITIONAL_REQUIRED",
+                        self::class.".CONDITIONAL_REQUIRED",
                         "Required field '{name}' cannot be placed within a conditional page",
-                        array(
+                        [
                             'name' => $field->CMSTitle
-                        )
+                        ]
                     ),
                     'error'
                 );

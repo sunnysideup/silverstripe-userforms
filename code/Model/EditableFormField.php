@@ -2,6 +2,8 @@
 
 namespace SilverStripe\UserForms\Model;
 
+use SilverStripe\Core\Validation\ValidationException;
+use SilverStripe\UserForms\Model\EditableFormField\Validator;
 use SilverStripe\CMS\Controllers\CMSMain;
 use SilverStripe\CMS\Controllers\CMSPageEditController;
 use SilverStripe\Control\Controller;
@@ -28,7 +30,6 @@ use SilverStripe\ORM\DB;
 use SilverStripe\ORM\FieldType\DBField;
 use SilverStripe\ORM\FieldType\DBVarchar;
 use SilverStripe\ORM\HasManyList;
-use SilverStripe\ORM\ValidationException;
 use SilverStripe\UserForms\Extension\UserFormFieldEditorExtension;
 use SilverStripe\UserForms\Model\EditableFormField\EditableFieldGroup;
 use SilverStripe\UserForms\Model\EditableFormField\EditableFieldGroupEnd;
@@ -245,8 +246,8 @@ class EditableFormField extends DataObject
         if ($this->ClassName === EditableFormField::class) {
             $fieldClasses = $this->getEditableFieldClasses();
             $fields->addFieldsToTab('Root.Main', [
-                DropdownField::create('ClassName', _t(__CLASS__.'.TYPE', 'Type'), $fieldClasses)
-                    ->setEmptyString(_t(__CLASS__ . '.TYPE_EMPTY', 'Select field type'))
+                DropdownField::create('ClassName', _t(self::class.'.TYPE', 'Type'), $fieldClasses)
+                    ->setEmptyString(_t(self::class . '.TYPE_EMPTY', 'Select field type'))
             ]);
             return $fields;
         }
@@ -257,25 +258,25 @@ class EditableFormField extends DataObject
             [
                 ReadonlyField::create(
                     'Type',
-                    _t(__CLASS__.'.TYPE', 'Type'),
+                    _t(self::class.'.TYPE', 'Type'),
                     $this->i18n_singular_name()
                 ),
-                CheckboxField::create('ShowInSummary', _t(__CLASS__.'.SHOWINSUMMARY', 'Show in summary gridfield')),
+                CheckboxField::create('ShowInSummary', _t(self::class.'.SHOWINSUMMARY', 'Show in summary gridfield')),
                 LiteralField::create(
                     'MergeField',
                     '<div class="form-group field readonly">' .
                         '<label class="left form__field-label" for="Form_ItemEditForm_MergeField">'
-                            . _t(__CLASS__.'.MERGEFIELDNAME', 'Merge field')
+                            . _t(self::class.'.MERGEFIELDNAME', 'Merge field')
                         . '</label>'
                         . '<div class="form__field-holder">'
                             . '<span class="readonly" id="Form_ItemEditForm_MergeField">$' . $this->Name . '</span>'
                         . '</div>'
                     . '</div>'
                 ),
-                TextField::create('Title', _t(__CLASS__.'.TITLE', 'Title')),
-                TextField::create('Default', _t(__CLASS__.'.DEFAULT', 'Default value')),
-                TextField::create('RightTitle', _t(__CLASS__.'.RIGHTTITLE', 'Right title')),
-                SegmentField::create('Name', _t(__CLASS__.'.NAME', 'Name'))->setModifiers([
+                TextField::create('Title', _t(self::class.'.TITLE', 'Title')),
+                TextField::create('Default', _t(self::class.'.DEFAULT', 'Default value')),
+                TextField::create('RightTitle', _t(self::class.'.RIGHTTITLE', 'Right title')),
+                SegmentField::create('Name', _t(self::class.'.NAME', 'Name'))->setModifiers([
                     UnderscoreSegmentFieldModifier::create()->setDefault('FieldName'),
                     DisambiguationSegmentFieldModifier::create(),
                 ])->setPreview($this->Name)
@@ -284,7 +285,7 @@ class EditableFormField extends DataObject
         $fields->fieldByName('Root.Main')->setTitle(_t('SilverStripe\\CMS\\Model\\SiteTree.TABMAIN', 'Main'));
 
         // Custom settings
-        if (!empty(EditableFormField::$allowed_css)) {
+        if (EditableFormField::$allowed_css !== []) {
             $cssList = [];
             foreach (EditableFormField::$allowed_css as $k => $v) {
                 if (!is_array($v)) {
@@ -298,10 +299,10 @@ class EditableFormField extends DataObject
                 'Root.Main',
                 DropdownField::create(
                     'ExtraClass',
-                    _t(__CLASS__.'.EXTRACLASS_TITLE', 'Extra Styling/Layout'),
+                    _t(self::class.'.EXTRACLASS_TITLE', 'Extra Styling/Layout'),
                     $cssList
                 )->setDescription(_t(
-                    __CLASS__.'.EXTRACLASS_SELECT',
+                    self::class.'.EXTRACLASS_SELECT',
                     'Select from the list of allowed styles'
                 ))
             );
@@ -310,9 +311,9 @@ class EditableFormField extends DataObject
                 'Root.Main',
                 TextField::create(
                     'ExtraClass',
-                    _t(__CLASS__.'.EXTRACLASS_Title', 'Extra CSS classes')
+                    _t(self::class.'.EXTRACLASS_Title', 'Extra CSS classes')
                 )->setDescription(_t(
-                    __CLASS__.'.EXTRACLASS_MULTIPLE',
+                    self::class.'.EXTRACLASS_MULTIPLE',
                     'Separate each CSS class with a single space'
                 ))
             );
@@ -322,7 +323,7 @@ class EditableFormField extends DataObject
         $validationFields = $this->getFieldValidationOptions();
         if ($validationFields && $validationFields->count()) {
             $fields->addFieldsToTab('Root.Validation', $validationFields);
-            $fields->fieldByName('Root.Validation')->setTitle(_t(__CLASS__.'.VALIDATION', 'Validation'));
+            $fields->fieldByName('Root.Validation')->setTitle(_t(self::class.'.VALIDATION', 'Validation'));
         }
 
         // Add display rule fields
@@ -337,7 +338,7 @@ class EditableFormField extends DataObject
                 'Root.Main',
                 TextField::create(
                     'Placeholder',
-                    _t(__CLASS__.'.PLACEHOLDER', 'Placeholder')
+                    _t(self::class.'.PLACEHOLDER', 'Placeholder')
                 )
             );
         }
@@ -368,63 +369,55 @@ class EditableFormField extends DataObject
     protected function getDisplayRuleFields()
     {
         $allowedClasses = array_keys($this->getEditableFieldClasses(false) ?? []);
-        $editableColumns = new GridFieldEditableColumns();
+        $editableColumns = GridFieldEditableColumns::create();
         $editableColumns->setDisplayFields([
-            'ConditionFieldID' => function ($record, $column, $grid) use ($allowedClasses) {
-                    return DropdownField::create($column, '', EditableFormField::get()->filter([
-                            'ParentID' => $this->ParentID,
-                            'ClassName' => $allowedClasses,
-                        ])->exclude([
-                            'ID' => $this->ID,
-                        ])->map('ID', 'Title'));
-            },
+            'ConditionFieldID' => fn($record, $column, $grid) => DropdownField::create($column, '', EditableFormField::get()->filter([
+                    'ParentID' => $this->ParentID,
+                    'ClassName' => $allowedClasses,
+                ])->exclude([
+                    'ID' => $this->ID,
+                ])->map('ID', 'Title')),
             'ConditionOption' => function ($record, $column, $grid) {
                 $options = Config::inst()->get(EditableCustomRule::class, 'condition_options');
 
                 return DropdownField::create($column, '', $options);
             },
-            'FieldValue' => function ($record, $column, $grid) {
-                return TextField::create($column);
-            }
+            'FieldValue' => fn($record, $column, $grid) => TextField::create($column)
         ]);
 
         // Custom rules
         $customRulesConfig = GridFieldConfig::create()
             ->addComponents(
                 $editableColumns,
-                new GridFieldButtonRow(),
-                new GridFieldToolbarHeader(),
-                new GridFieldAddNewInlineButton(),
-                new GridFieldDeleteAction()
+                GridFieldButtonRow::create(),
+                GridFieldToolbarHeader::create(),
+                GridFieldAddNewInlineButton::create(),
+                GridFieldDeleteAction::create()
             );
 
-        return new FieldList(
-            DropdownField::create(
-                'ShowOnLoad',
-                _t(__CLASS__.'.INITIALVISIBILITY', 'Initial visibility'),
-                [
-                    1 => 'Show',
-                    0 => 'Hide',
-                ]
-            ),
-            DropdownField::create(
-                'DisplayRulesConjunction',
-                _t(__CLASS__.'.DISPLAYIF', 'Toggle visibility when'),
-                [
-                    'Or'  => _t('SilverStripe\\UserForms\\Model\\UserDefinedForm.SENDIFOR', 'Any conditions are true'),
-                    'And' => _t('SilverStripe\\UserForms\\Model\\UserDefinedForm.SENDIFAND', 'All conditions are true'),
-                ]
-            ),
-            GridField::create(
-                'DisplayRules',
-                _t(__CLASS__.'.CUSTOMRULES', 'Custom Rules'),
-                $this->DisplayRules(),
-                $customRulesConfig
-            )
-        );
+        return FieldList::create(DropdownField::create(
+            'ShowOnLoad',
+            _t(self::class.'.INITIALVISIBILITY', 'Initial visibility'),
+            [
+                1 => 'Show',
+                0 => 'Hide',
+            ]
+        ), DropdownField::create(
+            'DisplayRulesConjunction',
+            _t(self::class.'.DISPLAYIF', 'Toggle visibility when'),
+            [
+                'Or'  => _t('SilverStripe\\UserForms\\Model\\UserDefinedForm.SENDIFOR', 'Any conditions are true'),
+                'And' => _t('SilverStripe\\UserForms\\Model\\UserDefinedForm.SENDIFAND', 'All conditions are true'),
+            ]
+        ), GridField::create(
+            'DisplayRules',
+            _t(self::class.'.CUSTOMRULES', 'Custom Rules'),
+            $this->DisplayRules(),
+            $customRulesConfig
+        ));
     }
 
-    public function onBeforeWrite()
+    protected function onBeforeWrite()
     {
         parent::onBeforeWrite();
 
@@ -438,13 +431,12 @@ class EditableFormField extends DataObject
             // New random name
             $this->Name = $this->generateName();
         } elseif ($this->Name === 'Field') {
-            throw new ValidationException('Field name cannot be "Field"');
+            throw ValidationException::create('Field name cannot be "Field"');
         }
 
         if (!$this->Sort && $this->ParentID) {
             $parentID = $this->ParentID;
-            $this->Sort = EditableFormField::get()
-                ->filter('ParentID', $parentID)
+            $this->Sort = EditableFormField::get()->filter(['ParentID' => $parentID])
                 ->max('Sort') + 1;
         }
     }
@@ -464,7 +456,7 @@ class EditableFormField extends DataObject
             $name = "{$class}_{$entropy}";
 
             // Check if it conflicts
-            $exists = EditableFormField::get()->filter('Name', $name)->count() > 0;
+            $exists = EditableFormField::get()->filter(['Name' => $name])->count() > 0;
         } while ($exists);
         return $name;
     }
@@ -503,7 +495,8 @@ class EditableFormField extends DataObject
         $parent = $this->Parent();
         if ($parent && $parent->exists()) {
             return $parent->canEdit($member) && !$this->isReadonly();
-        } elseif (!$this->exists() && Controller::has_curr()) {
+        }
+        if (!$this->exists() && Controller::has_curr()) {
             // This is for GridFieldOrderableRows support as it checks edit permissions on
             // singleton of the class. Allows editing of User Defined Form pages by
             // 'Content Authors' and those with permission to edit the UDF page. (ie. CanEditType/EditorGroups)
@@ -605,7 +598,7 @@ class EditableFormField extends DataObject
     {
         if (is_array($allowed)) {
             foreach ($allowed as $k => $v) {
-                EditableFormField::$allowed_css[$k] = (!is_null($v)) ? $v : $k;
+                EditableFormField::$allowed_css[$k] = $v ?? $k;
             }
         }
     }
@@ -676,8 +669,8 @@ class EditableFormField extends DataObject
         $stack = []; // Current stack of nested groups, where the top level = the page
         foreach ($fields->map('ID', 'ClassName') as $id => $className) {
             if ($className === EditableFormStep::class) {
-                $priorPage = empty($stack) ? $prior : $stack[0];
-                $stack = array($priorPage + 1);
+                $priorPage = $stack === [] ? $prior : $stack[0];
+                $stack = [$priorPage + 1];
                 $prior = 0;
             } elseif ($className === EditableFieldGroup::class) {
                 $stack[] = $prior + 1;
@@ -705,11 +698,8 @@ class EditableFormField extends DataObject
      */
     public function getFieldValidationOptions()
     {
-        $fields = new FieldList(
-            CheckboxField::create('Required', _t(__CLASS__.'.REQUIRED', 'Is this field Required?'))
-                ->setDescription(_t(__CLASS__.'.REQUIRED_DESCRIPTION', 'Please note that conditional fields can\'t be required')),
-            TextField::create('CustomErrorMessage', _t(__CLASS__.'.CUSTOMERROR', 'Custom Error Message'))
-        );
+        $fields = FieldList::create(CheckboxField::create('Required', _t(self::class.'.REQUIRED', 'Is this field Required?'))
+            ->setDescription(_t(self::class.'.REQUIRED_DESCRIPTION', "Please note that conditional fields can't be required")), TextField::create('CustomErrorMessage', _t(self::class.'.CUSTOMERROR', 'Custom Error Message')));
 
         $this->extend('updateFieldValidationOptions', $fields);
 
@@ -813,8 +803,8 @@ class EditableFormField extends DataObject
      */
     public function getErrorMessage()
     {
-        $title = strip_tags("'". ($this->Title ? $this->Title : $this->Name) . "'");
-        $standard = _t(__CLASS__ . '.FIELDISREQUIRED', '{name} is required', ['name' => $title]);
+        $title = strip_tags("'". ($this->Title ?: $this->Name) . "'");
+        $standard = _t(self::class . '.FIELDISREQUIRED', '{name} is required', ['name' => $title]);
 
         // only use CustomErrorMessage if it has a non empty value
         $errorMessage = (!empty($this->CustomErrorMessage)) ? $this->CustomErrorMessage : $standard;
@@ -843,8 +833,8 @@ class EditableFormField extends DataObject
     public function getInlineTitleField($column)
     {
         return TextField::create($column, false)
-            ->setAttribute('placeholder', _t(__CLASS__.'.TITLE', 'Title'))
-            ->setAttribute('data-placeholder', _t(__CLASS__.'.TITLE', 'Title'));
+            ->setAttribute('placeholder', _t(self::class.'.TITLE', 'Title'))
+            ->setAttribute('data-placeholder', _t(self::class.'.TITLE', 'Title'));
     }
 
     /**
@@ -932,7 +922,7 @@ class EditableFormField extends DataObject
     public function getCMSValidator()
     {
         Deprecation::noticeWithNoReplacment('6.4.0', 'Will be replaced with getCMSCompositeValidator() in a future major release');
-        return EditableFormField\Validator::create()
+        return Validator::create()
             ->setRecord($this);
     }
 
@@ -957,7 +947,7 @@ class EditableFormField extends DataObject
         // Check for field dependencies / default
         foreach ($this->DisplayRules() as $rule) {
             // Get the field which is effected
-            $formFieldWatch = DataObject::get_by_id(EditableFormField::class, $rule->ConditionFieldID);
+            $formFieldWatch = EditableFormField::get()->byID($rule->ConditionFieldID);
             // Skip deleted fields
             if (!$formFieldWatch) {
                 continue;

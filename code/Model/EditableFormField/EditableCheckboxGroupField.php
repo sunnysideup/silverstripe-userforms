@@ -41,7 +41,7 @@ class EditableCheckboxGroupField extends EditableMultipleOptionField
     public function getValueFromData($data)
     {
         $result = '';
-        $entries = (isset($data[$this->Name])) ? $data[$this->Name] : false;
+        $entries = $data[$this->Name] ?? false;
 
         if ($entries) {
             if (!is_array($data[$this->Name])) {
@@ -63,9 +63,8 @@ class EditableCheckboxGroupField extends EditableMultipleOptionField
         // watch out for checkboxs as the inputs don't have values but are 'checked
         if ($rule->FieldValue) {
             return "$(\"input[name='{$this->Name}[]'][value='{$rule->FieldValue}']\")";
-        } else {
-            return "$(\"input[name='{$this->Name}[]']:first\")";
         }
+        return "$(\"input[name='{$this->Name}[]']:first\")";
     }
 
     public function isCheckBoxField()

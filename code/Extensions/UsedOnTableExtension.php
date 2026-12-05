@@ -53,7 +53,7 @@ class UsedOnTableExtension extends Extension
             return;
         }
         // Use an un-persisted DataObject with a 'Title' field to display the word 'Submissions'
-        $submissions = new EditableFormField();
+        $submissions = EditableFormField::create();
         $submissions->Title = 'Submissions';
         $ancestorDataObjects[] = $submissions;
         $ancestorDataObjects[] = $page;

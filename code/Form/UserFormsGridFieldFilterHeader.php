@@ -2,6 +2,9 @@
 
 namespace SilverStripe\UserForms\Form;
 
+use SilverStripe\Model\List\ArrayList;
+use SilverStripe\Model\ArrayData;
+use SilverStripe\Model\List\SS_List;
 use SilverStripe\Core\Convert;
 use SilverStripe\Forms\CompositeField;
 use SilverStripe\Forms\DateField;
@@ -12,10 +15,7 @@ use SilverStripe\Forms\GridField\GridField_FormAction;
 use SilverStripe\Forms\GridField\GridFieldDataColumns;
 use SilverStripe\Forms\GridField\GridFieldFilterHeader;
 use SilverStripe\Forms\TextField;
-use SilverStripe\ORM\ArrayList;
 use SilverStripe\ORM\FieldType\DBDate;
-use SilverStripe\ORM\SS_List;
-use SilverStripe\View\ArrayData;
 
 /**
  * Extension to the build in SilverStripe {@link GridField} to allow for
@@ -44,12 +44,12 @@ class UserFormsGridFieldFilterHeader extends GridFieldFilterHeader
         }
 
         if ($actionName === 'filter') {
-            $gridField->State->UserFormsGridField = array(
-                'filter' => isset($data['FieldNameFilter']) ? $data['FieldNameFilter'] : null,
-                'value' => isset($data['FieldValue']) ? $data['FieldValue'] : null,
-                'start' => isset($data['StartFilter']) ? $data['StartFilter'] : null,
-                'end' => isset($data['EndFilter']) ? $data['EndFilter'] : null
-            );
+            $gridField->State->UserFormsGridField = [
+                'filter' => $data['FieldNameFilter'] ?? null,
+                'value' => $data['FieldValue'] ?? null,
+                'start' => $data['StartFilter'] ?? null,
+                'end' => $data['EndFilter'] ?? null
+            ];
         }
     }
 
@@ -66,7 +66,7 @@ class UserFormsGridFieldFilterHeader extends GridFieldFilterHeader
         // that have been saved. Takes the titles from the currently live form.
         $columnField = DropdownField::create('FieldNameFilter', '');
         $columnField->setSource($this->columns);
-        $columnField->setEmptyString(_t(__CLASS__.'.FILTERSUBMISSIONS', 'Filter Submissions..'));
+        $columnField->setEmptyString(_t(self::class.'.FILTERSUBMISSIONS', 'Filter Submissions..'));
         $columnField->setHasEmptyDefault(true);
         $columnField->setValue($selectedField);
 
@@ -79,7 +79,7 @@ class UserFormsGridFieldFilterHeader extends GridFieldFilterHeader
         $valueField->addExtraClass('no-change-track');
         $valueField->setAttribute(
             'placeholder',
-            _t(__CLASS__.'.WHEREVALUEIS', 'where value is..')
+            _t(self::class.'.WHEREVALUEIS', 'where value is..')
         );
 
         $fields->push(FieldGroup::create(CompositeField::create(
@@ -88,11 +88,11 @@ class UserFormsGridFieldFilterHeader extends GridFieldFilterHeader
         )));
 
         $fields->push(FieldGroup::create(CompositeField::create(
-            $start = DateField::create('StartFilter', _t(__CLASS__.'.FROM', 'From')),
-            $end = DateField::create('EndFilter', _t(__CLASS__.'.TILL', 'Till'))
+            $start = DateField::create('StartFilter', _t(self::class.'.FROM', 'From')),
+            $end = DateField::create('EndFilter', _t(self::class.'.TILL', 'Till'))
         )));
 
-        foreach (array($start, $end) as $date) {
+        foreach ([$start, $end] as $date) {
             $date->setDateFormat(DBDate::ISO_DATE);
             $date->addExtraClass('no-change-track');
         }
@@ -108,13 +108,13 @@ class UserFormsGridFieldFilterHeader extends GridFieldFilterHeader
         $fields->push($actions = FieldGroup::create(
             GridField_FormAction::create($gridField, 'filter', false, 'filter', null)
                 ->addExtraClass('ss-gridfield-button-filter btn btn-primary')
-                ->setTitle(_t(__CLASS__.'.FILTER', "Filter"))
-                ->setAttribute('title', _t(__CLASS__.'.FILTER', "Filter"))
+                ->setTitle(_t(self::class.'.FILTER', "Filter"))
+                ->setAttribute('title', _t(self::class.'.FILTER', "Filter"))
                 ->setAttribute('id', 'action_filter_' . $gridField->getModelClass() . '_' . $columnField),
             GridField_FormAction::create($gridField, 'reset', false, 'reset', null)
                 ->addExtraClass('ss-gridfield-button-close btn ')
-                ->setTitle(_t(__CLASS__.'.RESET', "Reset"))
-                ->setAttribute('title', _t(__CLASS__.'.RESET', "Reset"))
+                ->setTitle(_t(self::class.'.RESET', "Reset"))
+                ->setAttribute('title', _t(self::class.'.RESET', "Reset"))
                 ->setAttribute('id', 'action_reset_' . $gridField->getModelClass() . '_' . $columnField)
         ));
 
@@ -124,15 +124,15 @@ class UserFormsGridFieldFilterHeader extends GridFieldFilterHeader
         $colSpan = 2 + count($gridField->getConfig()->getComponentByType(GridFieldDataColumns::class)
             ->getDisplayFields($gridField) ?? []);
 
-        $forTemplate = ArrayData::create(array(
+        $forTemplate = ArrayData::create([
             'Fields'    => $fields,
             'ColSpan'   => $colSpan
-        ));
+        ]);
 
 
-        return array(
+        return [
             'header' => $forTemplate->renderWith(UserFormsGridFieldFilterHeader::class . '_Row')
-        );
+        ];
     }
 
     public function getManipulatedData(GridField $gridField, SS_List $dataList)
@@ -155,15 +155,15 @@ class UserFormsGridFieldFilterHeader extends GridFieldFilterHeader
             }
 
             if (isset($filter['start']) && $filter['start']) {
-                $dataList = $dataList->filter(array(
+                $dataList = $dataList->filter([
                     'Created:GreaterThan' => $filter['start']
-                ));
+                ]);
             }
 
             if (isset($filter['end']) && $filter['end']) {
-                $dataList = $dataList->filter(array(
+                $dataList = $dataList->filter([
                     'Created:LessThan' => $filter['end']
-                ));
+                ]);
             }
         }
 

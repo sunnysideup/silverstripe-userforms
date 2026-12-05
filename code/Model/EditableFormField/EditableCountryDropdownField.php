@@ -24,15 +24,15 @@ class EditableCountryDropdownField extends EditableFormField
 
     private static $plural_name = 'Country Dropdowns';
 
-    private static $db = array(
+    private static $db = [
         'UseEmptyString' => 'Boolean',
         'EmptyString' => 'Varchar(255)',
-    );
+    ];
 
     private static $table_name = 'EditableCountryDropdownField';
 
     /**
-     * @return \SilverStripe\Forms\FieldList
+     * @return FieldList
      */
     public function getCMSFields()
     {
@@ -40,7 +40,7 @@ class EditableCountryDropdownField extends EditableFormField
             $fields->removeByName('Default');
             $fields->addFieldToTab(
                 'Root.Main',
-                DropdownField::create('Default', _t(__CLASS__ . '.DEFAULT', 'Default value'))
+                DropdownField::create('Default', _t(self::class . '.DEFAULT', 'Default value'))
                              ->setSource(i18n::getData()->getCountries())
                              ->setHasEmptyDefault(true)
                              ->setEmptyString('---')
@@ -48,12 +48,12 @@ class EditableCountryDropdownField extends EditableFormField
 
             $fields->addFieldToTab(
                 'Root.Main',
-                CheckboxField::create('UseEmptyString', _t(__CLASS__ . '.USE_EMPTY_STRING', 'Set default empty string'))
+                CheckboxField::create('UseEmptyString', _t(self::class . '.USE_EMPTY_STRING', 'Set default empty string'))
             );
 
             $fields->addFieldToTab(
                 'Root.Main',
-                TextField::create('EmptyString', _t(__CLASS__ . '.EMPTY_STRING', 'Empty String'))
+                TextField::create('EmptyString', _t(self::class . '.EMPTY_STRING', 'Empty String'))
             );
         });
 

@@ -2,8 +2,8 @@
 
 namespace SilverStripe\UserForms;
 
+use SilverStripe\Model\List\ArrayList;
 use Colymba\BulkManager\BulkManager;
-use SilverStripe\Core\Injector\Injector;
 use SilverStripe\Forms\CheckboxField;
 use SilverStripe\Forms\CompositeField;
 use SilverStripe\Forms\FieldList;
@@ -26,7 +26,6 @@ use SilverStripe\Forms\HTMLEditor\HTMLEditorField;
 use SilverStripe\Forms\LabelField;
 use SilverStripe\Forms\LiteralField;
 use SilverStripe\Forms\TextField;
-use SilverStripe\ORM\ArrayList;
 use SilverStripe\ORM\DB;
 use SilverStripe\UserForms\Extension\UserFormFieldEditorExtension;
 use SilverStripe\UserForms\Extension\UserFormValidator;
@@ -174,7 +173,7 @@ trait UserForm
     public function populateDefaults()
     {
         parent::populateDefaults();
-        $this->OnCompleteMessage = '<p>' . _t('SilverStripe\\UserForms\\Model\\UserDefinedForm.ONCOMPLETEMESSAGE', 'Thanks, we\'ve received your submission.') . '</p>';
+        $this->OnCompleteMessage = '<p>' . _t('SilverStripe\\UserForms\\Model\\UserDefinedForm.ONCOMPLETEMESSAGE', "Thanks, we've received your submission.") . '</p>';
     }
 
     /**
@@ -238,6 +237,7 @@ trait UserForm
 
             $fields->addFieldsToTab('Root.FormOptions', $onCompleteFieldSet);
             $fields->addFieldToTab('Root.Recipients', $emailRecipients);
+            // @TODO SSU RECTOR UPGRADE TASK - FieldList::addFieldsToTab: Mixed type detected. If this is a single field/string, change to addFieldToTab() manually.
             $fields->addFieldsToTab('Root.FormOptions', $this->getFormOptions());
 
             $submissions = $this->getSubmissionsGridField();
@@ -291,18 +291,18 @@ SQL;
         $columns = DB::query($columnSQL)->map();
 
         $config = GridFieldConfig::create();
-        $config->addComponent(new GridFieldToolbarHeader());
-        $config->addComponent($sort = new GridFieldSortableHeader());
-        $config->addComponent($filter = new UserFormsGridFieldFilterHeader());
-        $config->addComponent(new GridFieldDataColumns());
-        $config->addComponent(new GridFieldEditButton());
-        $config->addComponent(new GridFieldDeleteAction());
-        $config->addComponent(new GridFieldPageCount('toolbar-header-right'));
-        $config->addComponent($pagination = new GridFieldPaginator(25));
-        $config->addComponent(new GridFieldDetailForm(null, true, false));
-        $config->addComponent(new GridFieldButtonRow('after'));
-        $config->addComponent($export = new GridFieldExportButton('buttons-after-left'));
-        $config->addComponent($print = new GridFieldPrintButton('buttons-after-left'));
+        $config->addComponent(GridFieldToolbarHeader::create());
+        $config->addComponent($sort = GridFieldSortableHeader::create());
+        $config->addComponent($filter = UserFormsGridFieldFilterHeader::create());
+        $config->addComponent(GridFieldDataColumns::create());
+        $config->addComponent(GridFieldEditButton::create());
+        $config->addComponent(GridFieldDeleteAction::create());
+        $config->addComponent(GridFieldPageCount::create('toolbar-header-right'));
+        $config->addComponent($pagination = GridFieldPaginator::create(25));
+        $config->addComponent(GridFieldDetailForm::create(null, true, false));
+        $config->addComponent(GridFieldButtonRow::create('after'));
+        $config->addComponent($export = GridFieldExportButton::create('buttons-after-left'));
+        $config->addComponent($print = GridFieldPrintButton::create('buttons-after-left'));
 
         // show user form items in the summary tab
         $summaryarray = SubmittedForm::singleton()->summaryFields();
@@ -382,8 +382,8 @@ SQL;
      */
     public function getFormOptions()
     {
-        $submit = ($this->SubmitButtonText) ? $this->SubmitButtonText : _t('SilverStripe\\UserForms\\Model\\UserDefinedForm.SUBMITBUTTON', 'Submit');
-        $clear = ($this->ClearButtonText) ? $this->ClearButtonText : _t('SilverStripe\\UserForms\\Model\\UserDefinedForm.CLEARBUTTON', 'Clear');
+        $submit = $this->SubmitButtonText ?: _t('SilverStripe\\UserForms\\Model\\UserDefinedForm.SUBMITBUTTON', 'Submit');
+        $clear = $this->ClearButtonText ?: _t('SilverStripe\\UserForms\\Model\\UserDefinedForm.CLEARBUTTON', 'Clear');
 
         $options = FieldList::create(
             TextField::create('SubmitButtonText', _t('SilverStripe\\UserForms\\Model\\UserDefinedForm.TEXTONSUBMIT', 'Text on submit button:'), $submit),

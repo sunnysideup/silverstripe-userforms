@@ -2,22 +2,21 @@
 
 namespace SilverStripe\UserForms\Extension;
 
+use SilverStripe\Core\Extension;
 use SilverStripe\Assets\File;
 use SilverStripe\Assets\Folder;
 use SilverStripe\Core\Convert;
-use SilverStripe\ORM\DataExtension;
 use SilverStripe\ORM\DataObject;
 use SilverStripe\ORM\Queries\SQLUpdate;
-use SilverStripe\UserForms\Control\UserDefinedFormController;
 use SilverStripe\UserForms\Model\Submission\SubmittedFileField;
 
 /**
  * @property string $UserFormUpload
  * @method SubmittedFileField SubmittedFileField()
  *
- * @extends DataExtension<File&static>
+ * @extends Extension<File&static>
  */
-class UserFormFileExtension extends DataExtension
+class UserFormFileExtension extends Extension
 {
 
     public const USER_FORM_UPLOAD_UNKNOWN = null;
@@ -46,7 +45,7 @@ class UserFormFileExtension extends DataExtension
      */
     public function updateTrackedFormUpload(&$value): void
     {
-        $file = $this->owner;
+        $file = $this->getOwner();
         if ($file->UserFormUpload != UserFormFileExtension::USER_FORM_UPLOAD_UNKNOWN) {
             $value = $file->UserFormUpload == UserFormFileExtension::USER_FORM_UPLOAD_TRUE;
             return;
@@ -66,7 +65,7 @@ class UserFormFileExtension extends DataExtension
      */
     private function updateDB(bool $value): void
     {
-        if (!$this->owner->isInDB()) {
+        if (!$this->getOwner()->isInDB()) {
             return;
         }
         $tableName = Convert::raw2sql(DataObject::getSchema()->tableName(File::class));
@@ -74,7 +73,7 @@ class UserFormFileExtension extends DataExtension
         $enumVal = $value ? UserFormFileExtension::USER_FORM_UPLOAD_TRUE : UserFormFileExtension::USER_FORM_UPLOAD_FALSE;
         SQLUpdate::create()
             ->setTable(sprintf('"%s"', $tableName))
-            ->addWhere(['"ID" = ?' => [$this->owner->ID]])
+            ->addWhere(['"ID" = ?' => [$this->getOwner()->ID]])
             ->addAssignments([sprintf('"%s"', $column) => $enumVal])
             ->execute();
     }

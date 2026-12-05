@@ -69,10 +69,10 @@ class SubmittedForm extends DataObject
         }
 
         // check values for a form field with the matching name.
-        $formField = SubmittedFormField::get()->filter(array(
+        $formField = SubmittedFormField::get()->filter([
             'ParentID' => $this->ID,
             'Name' => $fieldName
-        ))->first();
+        ])->first();
 
         if ($formField) {
             return $formField->getFormattedValue();
@@ -97,26 +97,27 @@ class SubmittedForm extends DataObject
             //replace scaffolded field with readonly submitter
             $fields->replaceField(
                 'SubmittedByID',
-                ReadonlyField::create('Submitter', _t(__CLASS__ . '.SUBMITTER', 'Submitter'), $submitter)
+                ReadonlyField::create('Submitter', _t(self::class . '.SUBMITTER', 'Submitter'), $submitter)
                     ->addExtraClass('form-field--no-divider')
             );
 
             $values = GridField::create(
                 'Values',
                 SubmittedFormField::class,
-                $this->Values()->sort('Created', 'ASC')
+                $this->Values()->sort(['Created' => 'ASC'])
             );
 
-            $exportColumns = array(
+            $exportColumns = [
                 'Title' => 'Title',
                 'ExportValue' => 'Value'
-            );
+            ];
 
             $config = GridFieldConfig::create();
-            $config->addComponent(new GridFieldDataColumns());
-            $config->addComponent(new GridFieldButtonRow('after'));
-            $config->addComponent(new GridFieldExportButton('buttons-after-left', $exportColumns));
-            $config->addComponent(new GridFieldPrintButton('buttons-after-left'));
+            $config->addComponent(GridFieldDataColumns::create());
+            $config->addComponent(GridFieldButtonRow::create('after'));
+            $config->addComponent(GridFieldExportButton::create('buttons-after-left', $exportColumns));
+            $config->addComponent(GridFieldPrintButton::create('buttons-after-left'));
+
             $values->setConfig($config);
 
             $fields->addFieldToTab('Root.Main', $values);

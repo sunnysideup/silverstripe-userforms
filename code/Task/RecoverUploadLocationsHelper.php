@@ -2,6 +2,7 @@
 
 namespace SilverStripe\UserForms\Task;
 
+use Exception;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use RuntimeException;
@@ -66,7 +67,7 @@ class RecoverUploadLocationsHelper
      *
      * @var EditableFileField
      */
-    private $fieldFolderCache = array();
+    private $fieldFolderCache = [];
 
     public function __construct()
     {
@@ -152,7 +153,7 @@ class RecoverUploadLocationsHelper
                     continue;
                 }
                 $recoveryCount += $this->recover($fileId, $expectedFolderId);
-            } catch (\Exception $e) {
+            } catch (Exception $e) {
                 $this->logger->error(sprintf('Could not process the file: %d', $fileId), ['exception' => $e]);
                 ++$errorsCount;
             }
@@ -295,9 +296,8 @@ class RecoverUploadLocationsHelper
 
         if ($draft) {
             return $this->recoverWithDraft($live, $draft, $expectedFolder);
-        } else {
-            return $this->recoverLiveOnly($live, $expectedFolder);
         }
+        return $this->recoverLiveOnly($live, $expectedFolder);
     }
 
     /**
@@ -326,7 +326,7 @@ class RecoverUploadLocationsHelper
             return 0;
         }
 
-        if ($draft && $upload->ParentID == $draft->ParentID) {
+        if ($draft instanceof File && $upload->ParentID == $draft->ParentID) {
             // The file draft is residing in the same folder where it
             // has been uploaded originally. It's under the draft's control now
             return 0;

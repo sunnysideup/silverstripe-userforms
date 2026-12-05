@@ -2,6 +2,12 @@
 
 namespace SilverStripe\UserForms\Control;
 
+use InvalidArgumentException;
+use SilverStripe\Model\List\ArrayList;
+use SilverStripe\Core\Validation\ValidationException;
+use SilverStripe\Core\Validation\ValidationResult;
+use SilverStripe\Model\ArrayData;
+use SilverStripe\Model\ModelData;
 use Exception;
 use PageController;
 use Psr\Log\LoggerInterface;
@@ -16,23 +22,17 @@ use SilverStripe\Core\Injector\Injector;
 use SilverStripe\Core\Manifest\ModuleLoader;
 use SilverStripe\Forms\Form;
 use SilverStripe\i18n\i18n;
-use SilverStripe\ORM\ArrayList;
 use SilverStripe\ORM\FieldType\DBField;
-use SilverStripe\ORM\ValidationException;
-use SilverStripe\ORM\ValidationResult;
 use SilverStripe\Security\Security;
 use SilverStripe\UserForms\Extension\UserFormFileExtension;
 use SilverStripe\UserForms\Form\UserForm;
-use SilverStripe\UserForms\Model\EditableFormField;
 use SilverStripe\UserForms\Model\EditableFormField\EditableFileField;
 use SilverStripe\UserForms\Model\Submission\SubmittedForm;
 use SilverStripe\UserForms\Model\Submission\SubmittedFileField;
 use SilverStripe\UserForms\Model\UserDefinedForm;
 use SilverStripe\Versioned\Versioned;
-use SilverStripe\View\ArrayData;
 use SilverStripe\View\Requirements;
 use SilverStripe\View\SSViewer;
-use SilverStripe\View\ViewableData;
 use Symfony\Component\Mime\Exception\RfcComplianceException;
 
 /**
@@ -206,7 +206,7 @@ class UserDefinedFormController extends PageController
                 }
             }
         }
-        if ($watch) {
+        if ($watch !== []) {
             $rules .= $this->buildWatchJS($watch);
         }
 
@@ -247,7 +247,7 @@ JS
         $validUnits = 'kmg';
         $valid = preg_match("/^(?<number>\d+)((?<unit>[$validUnits])b?)?$/i", $byteSize, $matches);
         if (!$valid) {
-            throw new \InvalidArgumentException(
+            throw new InvalidArgumentException(
                 "Expected a positive integer followed optionally by K, M, or G. Found '$byteSize' instead"
             );
         }
@@ -256,7 +256,7 @@ JS
         if (isset($matches['unit'])) {
             $power = stripos("b$validUnits", $matches['unit']);
         }
-        return intval($matches['number']) * pow(1024, $power);
+        return intval($matches['number']) * 1024 ** $power;
     }
 
     /**
@@ -273,7 +273,7 @@ JS
     {
         $submittedForm = SubmittedForm::create();
         $submittedForm->SubmittedByID = Security::getCurrentUser() ? Security::getCurrentUser()->ID : 0;
-        $submittedForm->ParentClass = get_class($this->data());
+        $submittedForm->ParentClass = $this->data()::class;
         $submittedForm->ParentID = $this->ID;
 
         // if saving is not disabled save now to generate the ID
@@ -322,8 +322,8 @@ JS
                             $upload = Upload::create();
                             try {
                                 $upload->loadIntoFile($_FILES[$field->Name], null, $foldername);
-                            } catch (ValidationException $e) {
-                                $validationResult = $e->getResult();
+                            } catch (ValidationException $validationException) {
+                                $validationResult = $validationException->getResult();
                                 foreach ($validationResult->getMessages() as $message) {
                                     $form->sessionMessage($message['message'], ValidationResult::TYPE_ERROR);
                                 }
@@ -340,7 +340,7 @@ JS
                         });
 
                         if (is_null($file)) {
-                            return;
+                            return null;
                         }
 
                         // generate image thumbnail to show in asset-admin
@@ -370,7 +370,7 @@ JS
             $submittedFields->push($submittedField);
         }
 
-        $visibleSubmittedFields = $submittedFields->filter('Displayed', true);
+        $visibleSubmittedFields = $submittedFields->filter(['Displayed' => true]);
 
         $emailData = [
             'Sender' => Security::getCurrentUser(),
@@ -542,7 +542,7 @@ JS
                 // if the form has had tokens disabled we still need to set FormProcessed
                 // to allow us to get through the finshed method
                 if (!$this->Form()->getSecurityToken()->isEnabled()) {
-                    $randNum = rand(1, 1000);
+                    $randNum = random_int(1, 1000);
                     $randHash = md5($randNum ?? '');
                     $session->set('FormProcessed', $randHash);
                     $session->set('FormProcessedNum', $randNum);
@@ -578,7 +578,7 @@ JS
      * This action handles rendering the "finished" message, which is
      * customizable by editing the ReceivedFormSubmission template.
      *
-     * @return ViewableData
+     * @return ModelData
      */
     public function finished()
     {
@@ -595,15 +595,14 @@ JS
 
             if (!isset($formProcessed)) {
                 return $this->redirect($this->Link() . $referrer);
-            } else {
-                $securityID = $this->getRequest()->getSession()->get('SecurityID');
-                // make sure the session matches the SecurityID and is not left over from another form
+            }
+            $securityID = $this->getRequest()->getSession()->get('SecurityID');
+            // make sure the session matches the SecurityID and is not left over from another form
+            if ($formProcessed != $securityID) {
+                // they may have disabled tokens on the form
+                $securityID = md5($this->getRequest()->getSession()->get('FormProcessedNum') ?? '');
                 if ($formProcessed != $securityID) {
-                    // they may have disabled tokens on the form
-                    $securityID = md5($this->getRequest()->getSession()->get('FormProcessedNum') ?? '');
-                    if ($formProcessed != $securityID) {
-                        return $this->redirect($this->Link() . $referrer);
-                    }
+                    return $this->redirect($this->Link() . $referrer);
                 }
             }
 
@@ -618,7 +617,7 @@ JS
         $this->extend('updateReceivedFormSubmissionData', $data);
 
         return $this->customise([
-            'Content' => $this->customise($data)->renderWith(__CLASS__ . '_ReceivedFormSubmission'),
+            'Content' => $this->customise($data)->renderWith(self::class . '_ReceivedFormSubmission'),
             'Form' => '',
         ]);
     }
@@ -640,7 +639,7 @@ JS
             $operations = implode(" {$conjunction} ", $rule['operations']);
             $target = $rule['targetFieldID'];
             $holder = $rule['holder'];
-            $isFormStep = strpos($target ?? '', 'EditableFormStep') !== false;
+            $isFormStep = str_contains($target ?? '', 'EditableFormStep');
 
             $result .= <<<EOS
 \n

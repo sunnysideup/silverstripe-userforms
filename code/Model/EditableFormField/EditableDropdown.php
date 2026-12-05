@@ -24,10 +24,10 @@ class EditableDropdown extends EditableMultipleOptionField
 
     private static $plural_name = 'Dropdowns';
 
-    private static $db = array(
+    private static $db = [
         'UseEmptyString' => 'Boolean',
         'EmptyString' => 'Varchar(255)',
-    );
+    ];
 
     private static $table_name = 'EditableDropdown';
 
@@ -62,10 +62,10 @@ class EditableDropdown extends EditableMultipleOptionField
     {
         $field = DropdownField::create($this->Name, $this->Title ?: false, $this->getOptionsMap())
             ->setFieldHolderTemplate(EditableFormField::class . '_holder')
-            ->setTemplate(__CLASS__);
+            ->setTemplate(self::class);
 
         if ($this->UseEmptyString) {
-            $field->setEmptyString(($this->EmptyString) ? $this->EmptyString : '');
+            $field->setEmptyString($this->EmptyString ?: '');
         }
 
         // Set default

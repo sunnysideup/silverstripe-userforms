@@ -2,9 +2,8 @@
 
 namespace SilverStripe\UserForms\Form;
 
-use ResetFormAction;
+use SilverStripe\Model\List\ArrayList;
 use SilverStripe\Control\Controller;
-use SilverStripe\Control\Session;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\Form;
 use SilverStripe\Forms\FormAction;
@@ -34,8 +33,8 @@ class UserForm extends Form
         parent::__construct(
             $controller,
             $name,
-            new FieldList(),
-            new FieldList()
+            FieldList::create(),
+            FieldList::create()
         );
 
         $this->setFields($fields = $this->getFormFields());
@@ -98,13 +97,11 @@ class UserForm extends Form
     /**
      * Return the fieldlist, filtered to only contain steps
      *
-     * @return \SilverStripe\ORM\ArrayList
+     * @return ArrayList
      */
     public function getSteps()
     {
-        return $this->Fields()->filterByCallback(function ($field) {
-            return $field instanceof UserFormsStepField;
-        });
+        return $this->Fields()->filterByCallback(fn($field) => $field instanceof UserFormsStepField);
     }
 
     /**
@@ -139,12 +136,8 @@ class UserForm extends Form
      */
     public function getFormActions()
     {
-        $submitText = ($this->controller->SubmitButtonText)
-            ? $this->controller->SubmitButtonText
-            : _t('SilverStripe\\UserForms\\Model\\UserDefinedForm.SUBMITBUTTON', 'Submit');
-        $clearText = ($this->controller->ClearButtonText)
-            ? $this->controller->ClearButtonText
-            : _t('SilverStripe\\UserForms\\Model\\UserDefinedForm.CLEARBUTTON', 'Clear');
+        $submitText = $this->controller->SubmitButtonText ?: _t('SilverStripe\\UserForms\\Model\\UserDefinedForm.SUBMITBUTTON', 'Submit');
+        $clearText = $this->controller->ClearButtonText ?: _t('SilverStripe\\UserForms\\Model\\UserDefinedForm.CLEARBUTTON', 'Clear');
 
         $actions = FieldList::create(FormAction::create('process', $submitText));
 
@@ -172,7 +165,8 @@ class UserForm extends Form
             ->filter('Required', true)
             ->column('Name');
         $requiredNames = array_merge($requiredNames, $this->getEmailRecipientRequiredFields());
-        $required = UserFormsRequiredFields::create($requiredNames);
+
+        $required = UserFormsRequiredFieldsValidator::create($requiredNames);
         $this->extend('updateRequiredFields', $required);
         $required->setForm($this);
         return $required;
@@ -187,7 +181,7 @@ class UserForm extends Form
     {
         $attrs = parent::getAttributes();
 
-        $attrs['class'] = $attrs['class'] . ' userform';
+        $attrs['class'] .= ' userform';
         $attrs['data-livevalidation'] = (bool)$this->controller->EnableLiveValidation;
         $attrs['data-toperrors'] = (bool)$this->controller->DisplayErrorMessagesAtTop;
 

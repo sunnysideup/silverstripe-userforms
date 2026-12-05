@@ -82,7 +82,7 @@ class EditableFormStep extends EditableFormField
             ?: '';
 
         return _t(
-            __CLASS__.'.STEP_TITLE',
+            self::class.'.STEP_TITLE',
             'Page {page}',
             ['page' => $title]
         );

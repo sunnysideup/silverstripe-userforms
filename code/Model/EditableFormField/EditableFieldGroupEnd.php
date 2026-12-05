@@ -40,7 +40,7 @@ class EditableFieldGroupEnd extends EditableFormField
     {
         $group = $this->Group();
         return _t(
-            __CLASS__.'.FIELD_GROUP_END',
+            self::class.'.FIELD_GROUP_END',
             '{group} end',
             [
                 'group' => ($group && $group->exists()) ? $group->CMSTitle : 'Group'
@@ -77,21 +77,21 @@ class EditableFieldGroupEnd extends EditableFormField
         return false;
     }
 
-    public function onAfterWrite()
+    protected function onAfterWrite()
     {
         parent::onAfterWrite();
 
         // If this is not attached to a group, find the first group prior to this
         // with no end attached
         $group = $this->Group();
-        if (!($group && $group->exists()) && $this->ParentID) {
+        if ((!$group || !$group->exists()) && $this->ParentID) {
             $group = EditableFieldGroup::get()
                 ->filter([
                     'ParentID' => $this->ParentID,
                     'Sort:LessThanOrEqual' => $this->Sort
                 ])
                 ->where('"EditableFieldGroup"."EndID" IS NULL OR "EditableFieldGroup"."EndID" = 0')
-                ->sort('"Sort" DESC')
+                ->sort(['"Sort"' => 'DESC'])
                 ->first();
 
             // When a group is found, attach it to this end
